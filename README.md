@@ -57,7 +57,7 @@ sudo docker compose up -d --build
 sudo ./update.sh --install                      # Auto-Update alle 5 Minuten
 ```
 
-Dann `http://macmini:8088` öffnen: Vorschau aller drei Bildschirme und welcher gerade auf dem Kindle wäre.
+Dann `http://macmini/tintenblick/` (über den Proxy) oder direkt `http://macmini:8088` öffnen: Vorschau aller drei Bildschirme und welcher gerade auf dem Kindle wäre.
 
 - **HA-Token:** Home Assistant > Profil > Sicherheit > *Langlebige Zugriffstoken*
 - **Drucker:** liest `sensor.p3c_bridge_*` der P3C Bridge (Status, Fortschritt, Restzeit, Fertig um, Schicht, Temperaturen, AMS-Slots)

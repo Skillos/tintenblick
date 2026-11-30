@@ -176,7 +176,7 @@ def tap(zone, now):
 INDEX = """<!doctype html><meta charset=utf-8><title>Tintenblick</title>
 <style>body{font-family:system-ui;margin:24px;background:#eee}img{height:80vh;margin:8px;border:1px solid #999;
 background:#fff}</style><h1>Tintenblick</h1><p>Aktuell auf dem Kindle: <b>%s</b></p>
-<img src="/preview/stars.png"><img src="/preview/weather.png">%s"""
+<img src="preview/stars.png"><img src="preview/weather.png">%s"""
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -211,7 +211,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, render(screen, now)[1], "image/png")
             if u.path == "/":
                 screen, _ = choose(now)
-                extra = '<img src="/preview/printer.png">' if cfg.printer_enabled else ""
+                extra = '<img src="preview/printer.png">' if cfg.printer_enabled else ""
                 return self._send(200, (INDEX % (screen, extra)).encode(), "text/html; charset=utf-8")
             if u.path == "/health":
                 return self._send(200, b"ok\n", "text/plain")
