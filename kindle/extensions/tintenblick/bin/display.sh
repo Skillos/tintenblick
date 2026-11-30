@@ -59,7 +59,9 @@ echo $! > /tmp/kd.touchpid
 # --- Hauptschleife ---
 last=""; last_screen=""; draws=0; fails=0
 while [ ! -f /tmp/kd.stop ]; do
-  state=$(wget -q -O - "$SERVER/api/state" 2>/dev/null)
+  bat=$(lipc-get-prop com.lab126.powerd battLevel 2>/dev/null)
+  chg=$(lipc-get-prop com.lab126.powerd isCharging 2>/dev/null)
+  state=$(wget -q -O - "$SERVER/api/state?bat=${bat:-}&chg=${chg:-0}" 2>/dev/null)
   poll=30
   if [ -n "$state" ]; then
     fails=0

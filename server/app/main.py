@@ -21,6 +21,7 @@ import json
 import stars
 import weather
 import printer
+import common
 from common import SCREENS
 
 log = logging.getLogger("tintenblick")
@@ -124,6 +125,10 @@ def choose(now):
 
 
 def render_key(screen, now, pd):
+    return _render_key(screen, now, pd) + f"-b{common.STATUS['battery']}{int(common.STATUS['charging'])}"
+
+
+def _render_key(screen, now, pd):
     if screen == "stars":
         return f"stars-{now:%Y%m%d%H}-{now.minute // 15}"
     if screen == "weather":
@@ -194,6 +199,12 @@ class Handler(BaseHTTPRequestHandler):
         now = now_local()
         try:
             if u.path == "/api/state":
+                try:  # Akkustand vom Kindle: ?bat=87&chg=1
+                    if "bat" in q:
+                        common.STATUS["battery"] = max(0, min(100, int(q["bat"][0])))
+                        common.STATUS["charging"] = q.get("chg", ["0"])[0] == "1"
+                except ValueError:
+                    pass
                 screen, pd = choose(now)
                 key, _ = render(screen, now, pd)
                 h = hashlib.sha1(key.encode()).hexdigest()[:10]

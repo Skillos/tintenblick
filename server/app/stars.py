@@ -1,6 +1,7 @@
 """Sternenhimmel: stereografische Rundumkarte (Zenit in der Mitte, Norden oben, Osten links)."""
 import json
 import math
+import os
 from pathlib import Path
 
 import numpy as np
@@ -30,6 +31,7 @@ FIGURES = [
     ("Pegasus-Quadrat", [[113963, 113881, 677, 1067, 113963]], False, False),
     ("Löwe", [[49669, 49583, 50583, 50335, 48455, 47908], [49669, 54879, 57632, 54872, 50583]], False, False),
     ("Schwan", [[102098, 100453, 98110, 95947], [102488, 100453, 97165]], False, False),
+    ("Kleiner Wagen", [[11767, 85822, 82080, 77055, 79822, 75097, 72607, 77055]], False, False),
     ("Sommerdreieck", [[91262, 102098, 97649, 91262]], True, True),
     ("Wintersechseck", [[32349, 37279, 37826, 24608, 21421, 24436, 32349]], True, True),
 ]
@@ -37,8 +39,10 @@ SIGNPOSTS = [("Polarstern", 11767), ("Plejaden", 17702), ("Sirius", 32349), ("We
              ("Arktur", 69673), ("Kapella", 24608)]
 PLANETS = {"venus": "Venus", "mars": "Mars", "jupiter": "Jupiter", "saturn": "Saturn"}
 
-CX, CY, R = W / 2, 735, 455
-MAGLIM = 4.8
+CX, CY, R = W / 2, 742, 478
+MAGLIM = 4.6
+# "featured": nur die bekannten Figuren (ruhiger, besser lesbar); "all": zusätzlich alle Sternbilder dezent
+STAR_LINES = os.getenv("STAR_LINES", "featured")
 
 
 def sun_altitude(now_utc, lat, lon):
@@ -94,9 +98,6 @@ def render(now_local, now_utc, cfg, dark=False):
     header(ax, t_, f"Himmel über {cfg.place}", f"{long_date(now_local)} · {now_local:%H:%M} Uhr", 0)
     clip = Circle((CX, CY), R, transform=ax.transData)
     ax.add_patch(Circle((CX, CY), R, fill=False, ec=FG, lw=3, zorder=8))
-    for h in (30, 60):
-        x, y = px(np.full(361, h), np.arange(361))
-        ax.plot(x, y, color=t_["LIGHT"], lw=1.3, ls=(0, (3, 5)))
 
     # Planeten und Mond vorab berechnen, damit Beschriftungen ihnen ausweichen
     frame = AltAz(obstime=t, location=loc)
@@ -118,7 +119,7 @@ def render(now_local, now_utc, cfg, dark=False):
         placed.append((mx - 24, my - 24, mx + 24, my + 24))
 
     # alle Sternbilder dezent
-    for f in LINES:
+    for f in (LINES if STAR_LINES == "all" else []):
         for seg in f["geometry"]["coordinates"]:
             seg = np.array(seg)
             a, z = altaz(seg[:, 0] % 360, seg[:, 1])
@@ -135,7 +136,7 @@ def render(now_local, now_utc, cfg, dark=False):
             c = np.array([HIP[i] for i in p])
             a, z = altaz(c[:, 0], c[:, 1])
             x, y = px(np.maximum(a, -3), z)
-            ln, = ax.plot(x, y, color=FG, lw=2.6 if dashed else 3.8, zorder=2,
+            ln, = ax.plot(x, y, color=FG, lw=3 if dashed else 4.5, zorder=2,
                           ls=(0, (6, 4)) if dashed else "-", solid_joinstyle="round")
             ln.set_clip_path(clip)
             alts.append(a); xs.append(x); ys.append(y)
@@ -143,7 +144,7 @@ def render(now_local, now_utc, cfg, dark=False):
         vis = a > 4
         if vis.sum() >= 2:
             cx, top, bot = x[vis].mean(), y[vis].min(), y[vis].max()
-            label(cx, 0, name, 16, [(0, top - 14, "center"), (0, bot + 32, "center")][::(1 if label_top else -1)],
+            label(cx, 0, name, 18, [(0, top - 16, "center"), (0, bot + 36, "center")][::(1 if label_top else -1)],
                   fontweight="bold")
 
     # Sterne
@@ -152,23 +153,22 @@ def render(now_local, now_utc, cfg, dark=False):
     mg = STARS[m, 3]
     v = a > 0
     x, y = px(a[v], z[v])
-    s = (MAGLIM + 1.0 - mg[v]) ** 2.1 * 2.0 + 4
-    ax.scatter(x, y, s=s + 8, c=BG, lw=0, zorder=3)
+    s = (MAGLIM + 1.0 - mg[v]) ** 2.2 * 3.0 + 8
+    ax.scatter(x, y, s=s + 30, c=BG, lw=0, zorder=3)
     ax.scatter(x, y, s=s, c=FG, lw=0, zorder=4)
 
     for name, hip in SIGNPOSTS:
         aa, zz = altaz(*HIP[hip])
         if aa > 4:
             x, y = px(aa, zz)
-            label(x, y, name, 14, [(12, 26, "left"), (12, -10, "left"), (-14 - len(name) * 11, 26, "left")],
-                  style="italic")
+            label(x, y, name, 16, [(14, 28, "left"), (14, -12, "left"), (-16 - len(name) * 12.5, 28, "left")])
 
     # Planeten und Mond zeichnen
     visible = [b[0] for b in bodies]
     for name, x, y in bodies:
         ax.scatter([x], [y], s=160, c=FG, ec=BG, lw=2, zorder=6)
         ax.scatter([x], [y], s=420, facecolors="none", ec=FG, lw=1.6, zorder=6)
-        label(x, y, name, 16, [(32, 7, "left"), (-34 - len(name) * 13.5, 7, "left"), (0, -34, "center"),
+        label(x, y, name, 18, [(32, 8, "left"), (-34 - len(name) * 15, 8, "left"), (0, -34, "center"),
                                (0, 50, "center")], fontweight="bold")
     if malt.alt.deg > 0:
         x, y = px(malt.alt.deg, malt.az.deg)
@@ -176,8 +176,8 @@ def render(now_local, now_utc, cfg, dark=False):
         label(x, y, "Mond", 16, [(28, 7, "left"), (-95, 7, "left"), (0, -28, "center")], fontweight="bold")
 
     for lbl, az in (("N", 0), ("O", 90), ("S", 180), ("W", 270)):
-        ax.text(CX - (R + 28) * math.sin(math.radians(az)), CY - (R + 28) * math.cos(math.radians(az)),
-                lbl, color=FG, fontsize=22, fontweight="bold", ha="center", va="center")
+        ax.text(CX - (R + 30) * math.sin(math.radians(az)), CY - (R + 30) * math.cos(math.radians(az)),
+                lbl, color=FG, fontsize=24, fontweight="bold", ha="center", va="center")
 
     # Infozeilen
     phase = "zunehmend" if waxing else "abnehmend"

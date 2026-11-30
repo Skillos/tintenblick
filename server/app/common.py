@@ -4,7 +4,7 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from matplotlib.patches import Circle
+from matplotlib.patches import Circle, Rectangle, FancyBboxPatch
 from PIL import Image
 
 plt.rcParams["font.family"] = ["Inter", "DejaVu Sans"]
@@ -55,10 +55,30 @@ def page_dots(ax, t, active, x=None, y=95):
         ax.add_patch(Circle((x + i * 30, y), 7, fc=t["FG"] if i == active else t["BG"], ec=t["FG"], lw=1.5))
 
 
+# Vom Kindle gemeldeter Akkustand (wird von main.py bei /api/state gesetzt)
+STATUS = {"battery": None, "charging": False}
+
+
+def battery(ax, t, x_right=W - 70, y=150):
+    """Kleines Akkusymbol mit Prozentzahl, rechtsbündig."""
+    b = STATUS.get("battery")
+    if b is None:
+        return
+    FG = t["FG"]
+    w, h = 44, 22
+    x0 = x_right - w - 4
+    ax.add_patch(FancyBboxPatch((x0, y - h), w, h, boxstyle="round,pad=0,rounding_size=4", fc=t["BG"], ec=FG, lw=2))
+    ax.add_patch(Rectangle((x0 + w, y - h * 0.7), 4, h * 0.4, fc=FG, ec="none"))
+    ax.add_patch(Rectangle((x0 + 4, y - h + 4), (w - 8) * max(0, min(b, 100)) / 100, h - 8, fc=FG, ec="none"))
+    txt = f"{b} %" + (" ⚡" if STATUS.get("charging") else "")
+    ax.text(x0 - 10, y - 2, txt, fontsize=17, ha="right", color=FG, fontfamily=["Inter", "DejaVu Sans"])
+
+
 def header(ax, t, title, sub, active):
     ax.text(70, 105, title, fontsize=34, fontweight="bold", color=t["FG"])
     ax.text(70, 150, sub, fontsize=18, color=t["GREY"])
     page_dots(ax, t, active)
+    battery(ax, t)
     ax.plot([70, W - 70], [185, 185], color=t["FG"], lw=2.2)
 
 
