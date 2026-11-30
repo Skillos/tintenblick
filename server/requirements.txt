@@ -1,0 +1,4 @@
+astropy>=6.0,<8
+matplotlib>=3.8,<4
+numpy>=1.26,<3
+pillow>=10,<12

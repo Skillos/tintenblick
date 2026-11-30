@@ -1,0 +1,13 @@
+{
+  "items": [
+    {
+      "name": "Tintenblick",
+      "priority": 0,
+      "items": [
+        { "name": "Starten", "priority": 1, "action": "bin/start.sh" },
+        { "name": "Beenden", "priority": 2, "action": "bin/stop.sh" },
+        { "name": "Touch testen (15 s)", "priority": 3, "action": "bin/touchtest.sh" }
+      ]
+    }
+  ]
+}

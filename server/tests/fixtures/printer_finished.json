@@ -1,0 +1,39 @@
+{
+ "status": "Fertig",
+ "auftrag": "Toploader-Kachel_2x3_v4",
+ "fortschritt": "100",
+ "restzeit": "0",
+ "fertig_um": "unknown",
+ "schicht": "142",
+ "schichten_gesamt": "226",
+ "duse_aktiv": "219.6",
+ "duse_aktiv_ziel": "220.0",
+ "bett": "65.0",
+ "bett_ziel": "65.0",
+ "geschwindigkeit": "Standard",
+ "aktiver_slot": "unknown",
+ "hms_meldungen": "0",
+ "druckfehler": "off",
+ "ams_luftfeuchte": "36.0",
+ "slot_1_filament": "PLA Basic",
+ "slot_1_rest_prozent": "76",
+ "slot_2_filament": "PLA Basic",
+ "slot_2_rest_prozent": "63",
+ "slot_3_filament": "PLA Basic",
+ "slot_3_rest_prozent": "37",
+ "slot_4_filament": "Generic PETG",
+ "slot_4_rest_prozent": "4",
+ "slot_5_filament": "Generic PETG",
+ "slot_5_rest_prozent": "52",
+ "slot_6_filament": "Leer",
+ "slot_6_rest_prozent": "unknown",
+ "slot_7_filament": "Leer",
+ "slot_7_rest_prozent": "unknown",
+ "_raw": {
+  "status": {
+   "entity_id": "sensor.p3c_bridge_status",
+   "state": "Fertig",
+   "last_changed": "2026-11-30T10:52:00+01:00"
+  }
+ }
+}
