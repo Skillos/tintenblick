@@ -94,13 +94,21 @@ def render(d, now, cfg, dark=False):
             fontsize=18, color=GREY)
     ax.text(370, 334, f"Luftfeuchte {round(c['relative_humidity_2m'])} % · Böen bis {round(c['wind_gusts_10m'])} km/h",
             fontsize=18, color=GREY)
+    # Sonnenauf- bzw. -untergang als dritte Zeile
+    try:
+        sr = datetime.fromisoformat(d["daily"]["sunrise"][0]); ss = datetime.fromisoformat(d["daily"]["sunset"][0])
+        sun = f"Sonnenaufgang {sr:%H:%M}" if now < sr else (f"Sonnenuntergang {ss:%H:%M}" if now < ss else
+              f"Sonnenaufgang morgen {datetime.fromisoformat(d['daily']['sunrise'][1]):%H:%M}")
+        ax.text(370, 366, sun, fontsize=18, color=GREY)
+    except (KeyError, IndexError, ValueError):
+        pass
     ax.text(W - 110, 330, sym, fontsize=96, ha="center", color=FG, fontfamily="DejaVu Sans")
 
     # --- Nächste Stunde ---
     slots = nowcast(d, now)
     title, sub = headline(slots)
     dry = sub is None
-    PX0, PY0, PW = 70, 395, W - 140
+    PX0, PY0, PW = 70, 410, W - 140
     PH = 190 if dry else 500
     ax.add_patch(FancyBboxPatch((PX0, PY0), PW, PH, boxstyle="round,pad=0,rounding_size=22",
                                 fc=t["BG"], ec=FG, lw=2.4))
@@ -143,7 +151,7 @@ def render(d, now, cfg, dark=False):
     temps = np.array([hh["temperature_2m"][i] for i in idx])
     probs = np.array([hh["precipitation_probability"][i] or 0 for i in idx])
     CY0 = hy + 45
-    CH = max(150, min(1188 - CY0, 420))
+    CH = max(150, min(1180 - CY0, 340))
     X0, X1 = 110, W - 90
     n = len(idx)
     xs = X0 + np.arange(n) / max(n - 1, 1) * (X1 - X0)
@@ -155,25 +163,26 @@ def render(d, now, cfg, dark=False):
     ax.plot(xs, ty, color=FG, lw=4, solid_joinstyle="round")
     ax.scatter(xs, ty, s=40, c=FG, zorder=3)
     for x, v, y in zip(xs, temps, ty):
-        ax.text(x, y - 16, f"{round(v)}°", fontsize=15, ha="center", color=FG, fontweight="bold")
+        ax.text(x, y - 18, f"{round(v)}°", fontsize=19, ha="center", color=FG, fontweight="bold")
     for k, (x, i) in enumerate(zip(xs, idx)):
         if k % 2 == 0:
-            ax.text(x, CY0 + CH + 32, f"{times[i]:%H} Uhr", fontsize=14, ha="center", color=GREY)
+            ax.text(x, CY0 + CH + 34, f"{times[i]:%H} Uhr", fontsize=16, ha="center", color=GREY)
     ax.plot([X0 - 25, X1 + 25], [CY0 + CH, CY0 + CH], color=FG, lw=2)
     ax.text(X1 + 25, hy, "graue Balken: Regenrisiko", fontsize=14, ha="right", color=GREY)
 
     # --- 4 Tage ---
     dd = d["daily"]
-    DY = 1290
+    DY = 1268
     cw = (W - 140) / 4
     ax.plot([70, W - 70], [DY - 42, DY - 42], color=LIGHT, lw=1.5)
     for k in range(1, min(5, len(dd["time"]))):
         day = datetime.fromisoformat(dd["time"][k])
         cx = 70 + cw * (k - 0.5)
         ax.text(cx, DY, DAYS[day.weekday()], fontsize=20, ha="center", fontweight="bold", color=FG)
-        ax.text(cx, DY + 58, wmo(dd["weather_code"][k])[1], fontsize=36, ha="center", color=FG,
+        ax.text(cx, DY + 66, wmo(dd["weather_code"][k])[1], fontsize=46, ha="center", color=FG,
                 fontfamily="DejaVu Sans")
-        ax.text(cx, DY + 105, f"{round(dd['temperature_2m_max'][k])}°  /  {round(dd['temperature_2m_min'][k])}°",
-                fontsize=19, ha="center", color=FG)
+        ax.text(cx - 8, DY + 116, f"{round(dd['temperature_2m_max'][k])}°", fontsize=24, ha="right",
+                fontweight="bold", color=FG)
+        ax.text(cx + 8, DY + 116, f"{round(dd['temperature_2m_min'][k])}°", fontsize=24, ha="left", color=GREY)
     footer(ax, t, "Daten: Open-Meteo.com")
     return to_png(fig, t)

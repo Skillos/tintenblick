@@ -1,6 +1,6 @@
 {
  "status": "Bereit",
- "auftrag": "Toploader-Kachel_2x3_v4",
+ "auftrag": "Professional3D-AMS-3P-MaxFlow-Desiccant-Container_v2",
  "fortschritt": "100",
  "restzeit": "0",
  "fertig_um": "unknown",
@@ -35,5 +35,12 @@
    "state": "Bereit",
    "last_changed": "2026-11-30T09:00:00+01:00"
   }
- }
+ },
+ "slot_1_material": "PLA",
+ "slot_2_material": "PLA",
+ "slot_3_material": "PLA",
+ "slot_4_material": "PETG",
+ "slot_5_material": "PETG",
+ "slot_6_material": "Leer",
+ "slot_7_material": "Leer"
 }

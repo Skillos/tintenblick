@@ -71,6 +71,38 @@ def _filament(d):
     return d.get("kopf_1_filament", "")
 
 
+def short(text, n):
+    return text if len(text) <= n else text[: n - 1].rstrip("-_ ") + "…"
+
+
+def _slot_row(ax, t, d, y):
+    """Kompakte Reihe der AMS-Slots: Nummer, Material, Restmenge; aktiver Slot schwarz hinterlegt."""
+    FG, BG = t["FG"], t["BG"]
+    slots = []
+    for i in range(1, 9):
+        name = d.get(f"slot_{i}_filament")
+        if name is None or name == "Leer":
+            continue
+        mat = d.get(f"slot_{i}_material") or name.split()[-1]
+        slots.append((i, mat, num(d, f"slot_{i}_rest_prozent")))
+    if not slots:
+        return
+    active = str(d.get("aktiver_slot", ""))
+    ax.text(70, y - 14, "FILAMENT", fontsize=15, fontweight="bold", color=t["GREY"])
+    n = len(slots)
+    gap = 12
+    cw = (W - 140 - gap * (n - 1)) / n
+    for k, (i, mat, pct) in enumerate(slots):
+        x = 70 + k * (cw + gap)
+        on = active == str(i)
+        ax.add_patch(FancyBboxPatch((x, y), cw, 96, boxstyle="round,pad=0,rounding_size=12",
+                                    fc=FG if on else BG, ec=FG, lw=2.4))
+        c = BG if on else FG
+        ax.text(x + cw / 2, y + 38, f"{i} · {mat}", fontsize=16, fontweight="bold", ha="center", color=c)
+        ax.text(x + cw / 2, y + 76, "–" if pct is None else f"{pct:.0f} %" + (" !" if pct < 10 else ""),
+                fontsize=20, ha="center", color=c, fontweight="bold" if pct is not None and pct < 10 else "normal")
+
+
 def render(d, now, cfg, dark=False):
     t = theme(dark)
     FG, GREY = t["FG"], t["GREY"]
@@ -86,14 +118,14 @@ def render(d, now, cfg, dark=False):
     job = d.get("auftrag") or "–"
 
     if ph in ("printing", "paused"):
-        ax.text(70, 255, job[:38], fontsize=24, fontweight="bold", color=FG)
+        ax.text(70, 255, short(job, 36), fontsize=24, fontweight="bold", color=FG)
         speed = d.get("geschwindigkeit") or ""
         ax.text(70, 292, " · ".join(x for x in (_filament(d), speed) if x), fontsize=18, color=GREY)
         pct = int(num(d, "fortschritt", 0))
         RX, RY, RR = W / 2, 610, 250
         ax.add_patch(Wedge((RX, RY), RR + 17, 0, 360, width=34, fc=t["FILL"], ec="none"))
         ax.add_patch(Wedge((RX, RY), RR + 17, -90, -90 + pct * 3.6, width=34, fc=FG, ec="none"))
-        ax.text(RX, RY + 25, f"{pct} %", fontsize=84, fontweight="bold", ha="center", color=FG)
+        ax.text(RX, RY + 28, f"{pct} %", fontsize=96, fontweight="bold", ha="center", color=FG)
         lay, tot = num(d, "schicht"), num(d, "schichten_gesamt")
         if lay is not None and tot:
             ax.text(RX, RY + 85, f"Schicht {int(lay)} / {int(tot)}", fontsize=20, ha="center", color=GREY)
@@ -119,18 +151,17 @@ def render(d, now, cfg, dark=False):
                                         fc=t["BG"], ec=FG, lw=2.4))
             ax.text(x + 32, y + 42, k, fontsize=17, color=GREY)
             ax.text(x + 32, y + 92, v, fontsize=28, fontweight="bold", color=FG)
-        ax.add_patch(Rectangle((70, 1280), W - 140, 20, fc=t["FILL"], ec="none"))
-        ax.add_patch(Rectangle((70, 1280), (W - 140) * pct / 100, 20, fc=FG, ec="none"))
+        _slot_row(ax, t, d, 1262)
         hms = int(num(d, "hms_meldungen", 0) or 0)
-        ax.text(70, 1360, "Keine Fehler gemeldet" if hms == 0 else f"⚠ {hms} Meldung(en) am Drucker",
-                fontsize=16, color=FG, fontweight="normal" if hms == 0 else "bold")
+        if hms:
+            ax.text(70, 1400, f"⚠ {hms} Meldung(en) am Drucker", fontsize=18, color=FG, fontweight="bold")
 
     elif ph in ("finished", "failed"):
         ok = ph == "finished"
         ax.text(W / 2, 560, "✓" if ok else "✕", fontsize=170, ha="center", color=FG, fontfamily="DejaVu Sans")
         ax.text(W / 2, 700, "Druck fertig" if ok else "Druck abgebrochen", fontsize=52, fontweight="bold",
                 ha="center", color=FG)
-        ax.text(W / 2, 765, job[:46], fontsize=20, ha="center", color=GREY)
+        ax.text(W / 2, 765, short(job, 44), fontsize=20, ha="center", color=GREY)
         since = finished_since(d)
         if since:
             ax.text(W / 2, 815, f"seit {since.astimezone(now.tzinfo):%H:%M} Uhr", fontsize=18, ha="center",
@@ -140,7 +171,7 @@ def render(d, now, cfg, dark=False):
 
     else:  # idle
         ax.text(70, 270, "Bereit", fontsize=44, fontweight="bold", color=FG)
-        ax.text(70, 318, f"Letzter Auftrag: {job[:40]}", fontsize=16, color=GREY)
+        ax.text(70, 318, f"Letzter Auftrag: {short(job, 40)}", fontsize=18, color=GREY)
         _ams(ax, t, d, 400, big=True)
     footer(ax, t, f"Stand {now:%H:%M}")
     return to_png(fig, t)
