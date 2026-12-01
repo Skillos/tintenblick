@@ -13,20 +13,22 @@ tol = 0.6;             // Luft je Seite
 /* [Kabel] */
 cable_space_h = 30;    // Platz unter dem Kindle für Stecker inkl. Kabelbogen
 cable_d = 4;           // Kabeldicke
-well_w = 70;           // Breite des Kabelschachts (mittig unter dem Kindle)
-usb_offset = 0;        // seitlicher Versatz des USB-Anschlusses zur Mitte (+ = rechts)
+well_w = 50;           // Breite des Kabelschachts unter dem Stecker
+usb_left = 40;         // Abstand linke Kindle-Kante bis linke Kante des Steckers (von vorn gesehen)
+usb_w = 11;            // Breite des Steckers (Knickschutz)
+usb_offset = usb_left + usb_w / 2 - kindle_w / 2;  // Versatz zur Mitte (+ = rechts)
 
 /* [Form] */
 tilt = 15;             // Neigung nach hinten
 lip_cover = 18;        // wie viel vom Kindle-Unterrand die Frontlippe verdeckt (< display_from_bottom)
-lip_t = 5;             // Wandstärke der Frontlippe
-side_wall = 6;         // seitlicher Rand neben dem Kindle
-depth = 105;           // Tiefe des Sockels
-back_low = 10;         // Höhe des Sockels an der Hinterkante
+lip_t = 4.5;           // Wandstärke der Frontlippe
+side_wall = 5;         // seitlicher Rand neben dem Kindle
+depth = 82;            // Tiefe des Sockels
+back_low = 7;          // Höhe des Sockels an der Hinterkante
 rest_ratio = 0.5;      // Lehnenhöhe als Anteil der Kindle-Höhe
 rest_t = 8;            // Lehnenstärke
 rest_inset = 15;       // Lehne je Seite schmaler als der Kindle
-r_edge = 7;            // Kantenradius im Profil
+r_edge = 8;            // Kantenradius im Profil
 r_corner = 12;         // Eckradius im Grundriss
 scoop_depth = 5;       // Griffmulde in der Frontlippe (0 = keine)
 scoop_r = 70;          // Radius der Griffmulde
@@ -47,7 +49,7 @@ module round2d(r) { offset(r = r) offset(delta = -r) children(); }
 
 module base_profile() {
     round2d(r_edge) polygon([
-        [0, 0], [2, lip_z], [yk + kindle_t + 26, lip_z],
+        [0, 0], [2, lip_z], [yk + kindle_t + 16, lip_z],
         [depth, back_low], [depth, 0]
     ]);
 }
