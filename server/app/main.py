@@ -90,24 +90,74 @@ class State:
     def __init__(self):
         self.manual = None
         self.manual_until = None
-        self.acked_finish = None      # last_changed des quittierten "fertig"-Zustands
+        # Quittierung gilt pro Druckauftrag, nicht pro HA-Zustandswechsel: Startet die
+        # Bridge neu, springt der Status kurz auf "unavailable" und last_changed ändert sich.
+        self.last_active = None       # zuletzt "druckt/pausiert" gesehen
+        self.finish_seen = None       # Beginn des aktuellen "fertig"-Zustands
+        self.acked_at = None          # Zeitpunkt der Quittierung
         self.lock = threading.Lock()
 
+    FIELDS = ("last_active", "finish_seen", "acked_at")
 
+    def load(self, path):
+        try:
+            with open(path) as f:
+                data = json.load(f)
+            for k in self.FIELDS:
+                if data.get(k):
+                    setattr(self, k, datetime.fromisoformat(data[k]))
+        except FileNotFoundError:
+            pass
+        except Exception as e:  # kaputte Datei: neu anfangen
+            log.warning("Zustand nicht lesbar: %s", e)
+
+    def save(self, path):
+        try:
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            tmp = path + ".tmp"
+            with open(tmp, "w") as f:
+                json.dump({k: getattr(self, k).isoformat() if getattr(self, k) else None
+                           for k in self.FIELDS}, f)
+            os.replace(tmp, path)
+        except Exception as e:
+            log.warning("Zustand nicht speicherbar: %s", e)
+
+
+STATE_FILE = os.getenv("STATE_FILE", "/data/state.json")
 ST = State()
+ST.load(STATE_FILE)
 
 
 def available():
     return [s for s in SCREENS if s != "printer" or cfg.printer_enabled]
 
 
-def printer_wants_screen(pd, now):
+def observe(pd, now):
+    """Merkt sich Druckbeginn/-ende über Neustarts und kurze Ausfälle hinweg."""
     ph = printer.phase(pd) if pd else "offline"
+    changed = False
+    with ST.lock:
+        if ph in ("printing", "paused"):
+            if not ST.last_active or now - ST.last_active > timedelta(minutes=5):
+                changed = True
+            ST.last_active = now
+        elif ph in ("finished", "failed"):
+            new_job = ST.finish_seen is None or (ST.last_active and ST.finish_seen < ST.last_active)
+            if new_job:
+                ST.finish_seen = printer.finished_since(pd) or now
+                changed = True
+        if changed:
+            ST.save(STATE_FILE)
+    return ph
+
+
+def printer_wants_screen(pd, now):
+    ph = observe(pd, now)
     if ph in ("printing", "paused"):
         return True
-    if ph in ("finished", "failed"):
-        since = printer.finished_since(pd)
-        if since and since != ST.acked_finish and now - since < timedelta(hours=cfg.finished_hours):
+    if ph in ("finished", "failed") and ST.finish_seen:
+        acked = ST.acked_at and ST.acked_at >= ST.finish_seen
+        if not acked and now - ST.finish_seen < timedelta(hours=cfg.finished_hours):
             return True
     return False
 
@@ -170,7 +220,8 @@ def tap(zone, now):
     current, _ = choose(now)
     with ST.lock:
         if pd and printer.phase(pd) in ("finished", "failed"):
-            ST.acked_finish = printer.finished_since(pd)
+            ST.acked_at = now
+            ST.save(STATE_FILE)
         scr = available()
         if zone in ("left", "right") and current in scr:
             i = scr.index(current) + (1 if zone == "right" else -1)
