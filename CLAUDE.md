@@ -61,6 +61,13 @@ Oben steht, was nur für dieses Projekt gilt. Darunter folgen die allgemeinen Re
 - Neue Projektseiten nur anlegen, wenn ich ausdrücklich darum bitte. Nicht jedes Projekt soll ins Wiki. Bei einem neuen Projekt einmal kurz fragen, ob es eine Seite bekommen soll.
 - Läuft eine App auf dem Mac Mini, wird `infrastruktur/mac-mini.md` immer ergänzt (Ordner, Port, Deploy-Key, Cron), auch wenn die App selbst keine eigene Seite hat.
 
+## Neue allgemeine Erkenntnisse
+
+- Ergibt sich bei der Arbeit etwas, das für alle Projekte gilt (neue Konvention, Fallstrick am Mac Mini, geänderter Ablauf), wird es ohne Nachfrage in die Vorlage `_vorlagen/claude-allgemein.md` im Wiki aufgenommen.
+- Nur dauerhafte Regeln aufnehmen, keine Einzelfälle. Projektspezifisches gehört in den oberen Abschnitt der CLAUDE.md des jeweiligen Repos, nicht in die Vorlage.
+- Am Ende der Antwort in einer Zeile sagen, was aufgenommen wurde, damit ich es zurücknehmen kann.
+- Angleichen der Repos: Zu Beginn der Arbeit in einem Repo den allgemeinen Teil der CLAUDE.md mit der Vorlage vergleichen und bei Abweichung mit `python3 _vorlagen/claude-sync.py <Repo-Ordner>` angleichen (eigener Commit). Alle Repos auf einmal nur, wenn ich darum bitte.
+
 ## Sicherheit
 
 - Niemals Geheimnisse (API-Keys, Tokens, Passwörter) committen, weder im App-Repo noch im Wiki.
