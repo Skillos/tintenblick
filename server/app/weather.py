@@ -13,7 +13,7 @@ API = "https://api.open-meteo.com/v1/forecast"
 
 # WMO-Wettercodes -> (Text, Symbol)
 WMO = {
-    0: ("Klar", "☀"), 1: ("Überwiegend klar", "☀"), 2: ("Teils bewölkt", "⛅"), 3: ("Bedeckt", "☁"),
+    0: ("Klar", "☀"), 1: ("Überwiegend klar", "☀"), 2: ("Teils bewölkt", "sun+cloud"), 3: ("Bedeckt", "☁"),
     45: ("Nebel", "≡"), 48: ("Reifnebel", "≡"),
     51: ("Leichter Niesel", "☂"), 53: ("Niesel", "☂"), 55: ("Starker Niesel", "☂"),
     56: ("Gefrierender Niesel", "☂"), 57: ("Gefrierender Niesel", "☂"),
@@ -45,6 +45,18 @@ def fetch(cfg):
 
 def wmo(code):
     return WMO.get(int(code), ("–", "☁"))
+
+
+def symbol(ax, x, y, sym, size, FG, GREY):
+    """Wettersymbol zeichnen. DejaVu Sans hat kein ⛅, daher aus ☀ und ☁ zusammengesetzt."""
+    if sym == "sun+cloud":
+        px = size * 100 / 72
+        ax.text(x + px * 0.16, y - px * 0.16, "☀", fontsize=size * 0.75, ha="center", color=GREY,
+                fontfamily="DejaVu Sans")
+        ax.text(x - px * 0.06, y + px * 0.02, "☁", fontsize=size * 1.0, ha="center", color=FG,
+                fontfamily="DejaVu Sans")
+        return
+    ax.text(x, y, sym, fontsize=size, ha="center", color=FG, fontfamily="DejaVu Sans")
 
 
 def nowcast(d, now):
@@ -102,7 +114,7 @@ def render(d, now, cfg, dark=False):
         ax.text(370, 366, sun, fontsize=18, color=GREY)
     except (KeyError, IndexError, ValueError):
         pass
-    ax.text(W - 110, 330, sym, fontsize=96, ha="center", color=FG, fontfamily="DejaVu Sans")
+    symbol(ax, W - 110, 330, sym, 96, FG, GREY)
 
     # --- Nächste Stunde ---
     slots = nowcast(d, now)
@@ -179,8 +191,7 @@ def render(d, now, cfg, dark=False):
         day = datetime.fromisoformat(dd["time"][k])
         cx = 70 + cw * (k - 0.5)
         ax.text(cx, DY, DAYS[day.weekday()], fontsize=20, ha="center", fontweight="bold", color=FG)
-        ax.text(cx, DY + 66, wmo(dd["weather_code"][k])[1], fontsize=46, ha="center", color=FG,
-                fontfamily="DejaVu Sans")
+        symbol(ax, cx, DY + 66, wmo(dd["weather_code"][k])[1], 46, FG, GREY)
         ax.text(cx - 8, DY + 116, f"{round(dd['temperature_2m_max'][k])}°", fontsize=24, ha="right",
                 fontweight="bold", color=FG)
         ax.text(cx + 8, DY + 116, f"{round(dd['temperature_2m_min'][k])}°", fontsize=24, ha="left", color=GREY)
