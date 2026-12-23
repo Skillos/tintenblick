@@ -13,7 +13,11 @@ from astropy.utils import iers
 import warnings
 
 iers.conf.auto_download = False      # keine Downloads zur Laufzeit; Genauigkeit reicht für eine Sternkarte
+iers.conf.auto_max_age = None        # sonst Fehler, sobald die eingebaute IERS-Tabelle älter als 30 Tage ist
+if hasattr(iers.conf, "iers_degraded_accuracy"):
+    iers.conf.iers_degraded_accuracy = "ignore"   # auch für Zeitpunkte nach Tabellenende rechnen
 warnings.filterwarnings("ignore", module="astropy")
+warnings.filterwarnings("ignore", module="erfa")
 warnings.filterwarnings("ignore", message=".*NonRotationTransformation.*")
 
 from common import W, canvas, to_png, theme, header, long_date, footer

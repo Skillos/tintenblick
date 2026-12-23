@@ -170,7 +170,11 @@ def choose(now):
         ST.manual = None
     if pd and printer_wants_screen(pd, now):
         return "printer", pd
-    night = stars.sun_altitude(now.astimezone(timezone.utc), cfg.lat, cfg.lon) < -6
+    try:
+        night = stars.sun_altitude(now.astimezone(timezone.utc), cfg.lat, cfg.lon) < -6
+    except Exception as e:  # Astronomie darf die Bildschirmwahl nie lahmlegen
+        log.warning("Sonnenstand nicht berechenbar: %s", e)
+        night = not (8 <= now.hour < 17)
     return ("stars" if night else "weather"), pd
 
 
